@@ -535,8 +535,8 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
                             spacing: 7
                             Rectangle { width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.ok }
                             Text { text: qsTr("Réelle"); color: window.ui.textMuted; font.pixelSize: 9 }
-                            Rectangle { width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.accent }
-                            Text { text: qsTr("Cible"); color: window.ui.textMuted; font.pixelSize: 9 }
+                            Rectangle { visible: rootItem.workout_program_active; width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.accent }
+                            Text { visible: rootItem.workout_program_active; text: qsTr("Cible"); color: window.ui.textMuted; font.pixelSize: 9 }
                         }
                         Canvas {
                             id: resistanceChart
@@ -551,12 +551,16 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
                                 if (typeof rootItem === "undefined" || !rootItem) return;
                                 var actual = rootItem.workout_resistance_points || [];
                                 var target = rootItem.workout_target_resistance_points || [];
+                                var showTarget = rootItem.workout_program_active;
                                 var count = Math.min(actual.length, target.length);
                                 if (count < 2) return;
                                 var maxValue = 1, hasTarget = false;
                                 for (var i = 0; i < count; ++i) {
-                                    maxValue = Math.max(maxValue, actual[i], target[i]);
-                                    if (target[i] > 0) hasTarget = true;
+                                    maxValue = Math.max(maxValue, actual[i]);
+                                    if (showTarget && target[i] > 0) {
+                                        maxValue = Math.max(maxValue, target[i]);
+                                        hasTarget = true;
+                                    }
                                 }
                                 var pad = 3, plotW = width - 2 * pad, plotH = height - 2 * pad;
                                 ctx.strokeStyle = window.ui.alpha(window.ui.textMain, 0.18);
