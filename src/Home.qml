@@ -440,6 +440,8 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
                 width: parent.width
                 height: gridView.chartRoom
                 visible: height > 0
+                // The C++ property has no NOTIFY signal, so refresh this local binding with the charts.
+                property bool showTargetResistance: false
 
                 Timer {
                     interval: 1000
@@ -447,6 +449,8 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
                     running: true
                     triggeredOnStart: true
                     onTriggered: {
+                        if (typeof rootItem !== "undefined" && rootItem)
+                            trainingCharts.showTargetResistance = rootItem.workout_program_active
                         powerChart.requestPaint()
                         resistanceChart.requestPaint()
                     }
@@ -535,8 +539,8 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
                             spacing: 7
                             Rectangle { width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.ok }
                             Text { text: qsTr("Réelle"); color: window.ui.textMuted; font.pixelSize: 9 }
-                            Rectangle { visible: rootItem.workout_program_active; width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.accent }
-                            Text { visible: rootItem.workout_program_active; text: qsTr("Cible"); color: window.ui.textMuted; font.pixelSize: 9 }
+                            Rectangle { visible: trainingCharts.showTargetResistance; width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.accent }
+                            Text { visible: trainingCharts.showTargetResistance; text: qsTr("Cible"); color: window.ui.textMuted; font.pixelSize: 9 }
                         }
                         Canvas {
                             id: resistanceChart
@@ -551,7 +555,7 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
                                 if (typeof rootItem === "undefined" || !rootItem) return;
                                 var actual = rootItem.workout_resistance_points || [];
                                 var target = rootItem.workout_target_resistance_points || [];
-                                var showTarget = rootItem.workout_program_active;
+                                var showTarget = trainingCharts.showTargetResistance;
                                 var count = Math.min(actual.length, target.length);
                                 if (count < 2) return;
                                 var maxValue = 1, hasTarget = false;
