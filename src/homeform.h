@@ -191,6 +191,8 @@ class homeform : public QObject {
     Q_PROPERTY(QList<double> workout_cadence_points READ workout_cadence_points)
     Q_PROPERTY(QList<double> workout_peloton_resistance_points READ workout_peloton_resistance_points)
     Q_PROPERTY(QList<double> workout_resistance_points READ workout_resistance_points)
+    Q_PROPERTY(QList<double> workout_target_resistance_points READ workout_target_resistance_points)
+    Q_PROPERTY(bool workout_program_active READ workout_program_active)
     Q_PROPERTY(double wattMaxChart READ wattMaxChart)
     Q_PROPERTY(bool autoResistance READ autoResistance NOTIFY autoResistanceChanged WRITE setAutoResistance)
     Q_PROPERTY(bool stopRequested READ stopRequested NOTIFY stopRequestedChanged WRITE setStopRequestedChanged)
@@ -928,6 +930,15 @@ public:
         }
         return l;
     }
+    bool workout_program_active() { return trainProgram && trainProgram->isStarted() && !trainProgram->rows.isEmpty(); }
+    QList<double> workout_target_resistance_points() {
+        QList<double> l;
+        l.reserve(Session.size() + 1);
+        for (const SessionLine &s : qAsConst(Session)) {
+            l.append(s.target_resistance);
+        }
+        return l;
+    }
     QList<double> workout_peloton_resistance_points() {
         QList<double> l;
         l.reserve(Session.size() + 1);
@@ -1050,6 +1061,32 @@ public:
     QString getStravaAuthUrl() { return stravaAuthUrl; }
     bool stravaWebVisible() { return stravaAuthWebVisible; }
     trainprogram *trainingProgram() { return trainProgram; }
+
+    // Target-power intervals for the live home-screen workout profile.
+    // Read the active program rows (not the workout preview or recorded session samples).
+    Q_INVOKABLE QVariantMap workoutTargetProfile() {
+        QVariantMap profile;
+        QVariantList steps;
+        if (!trainProgram || trainProgram->rows.isEmpty()) {
+            profile.insert(QStringLiteral("loaded"), false);
+            profile.insert(QStringLiteral("steps"), steps);
+            return profile;
+        }
+
+        for (const trainrow &row : qAsConst(trainProgram->rows)) {
+            QVariantMap step;
+            const int duration = row.duration.hour() * 3600 + row.duration.minute() * 60 + row.duration.second();
+            step.insert(QStringLiteral("duration"), duration);
+            step.insert(QStringLiteral("power"), row.power);
+            steps.append(step);
+        }
+
+        profile.insert(QStringLiteral("loaded"), true);
+        profile.insert(QStringLiteral("steps"), steps);
+        profile.insert(QStringLiteral("currentIndex"), trainProgram->currentRowIndex());
+        profile.insert(QStringLiteral("currentElapsed"), trainProgram->currentRowElapsedSeconds());
+        return profile;
+    }
     void updateGearsValue();
     
     DataObject *speed;

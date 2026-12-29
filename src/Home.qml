@@ -420,16 +420,175 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
         // (HomeForm modernTilesTop); with the top bar off a smaller gap when the status line is
         // not shown
         readonly property real barRoom: window.lockTiles ? 0 : headerToolbar.contentHeight
+        readonly property real chartRoom: !window.lockTiles ? 150 : 0
         readonly property real rowsRoom: window.lockTiles ? 0
                                          : barRoom + (modernControlsShown ? modernTilesTop
                                                       : rootItem.topBarHeight + (window.ui.modern && !modernInfoShown ? 12 : 30))
+                                           + chartRoom
         header: Item {
             width: gridView.width
             height: gridView.rowsRoom
-            // Under the tiles, as in the page before: the help text below the row (shown while
-            // searching) reaches down over the tiles. GridView would put the header at z 1, over them
+            // The controls and status line remain at the top; compact live charts occupy
+            // their own reserved header space before the first tile row.
             z: -1
             Component.onCompleted: topBar.parent = this
+
+            Item {
+                id: trainingCharts
+                x: 0
+                y: gridView.rowsRoom - gridView.chartRoom
+                width: parent.width
+                height: gridView.chartRoom
+                visible: height > 0
+                // The C++ property has no NOTIFY signal, so refresh this local mode flag with the charts.
+                // Free ride keeps both chart frames empty; programmed workouts draw the recorded data.
+                property bool showWorkoutProgram: false
+
+                Timer {
+                    interval: 1000
+                    repeat: true
+                    running: true
+                    triggeredOnStart: true
+                    onTriggered: {
+                        if (typeof rootItem !== "undefined" && rootItem)
+                            trainingCharts.showWorkoutProgram = rootItem.workout_program_active
+                        powerChart.requestPaint()
+                        resistanceChart.requestPaint()
+                    }
+                }
+
+                Row {
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    spacing: 8
+
+                    Rectangle {
+                        width: (parent.width - 8) / 2
+                        height: parent.height
+                        radius: 8
+                        color: window.ui.surface
+                        border.width: 1
+                        border.color: window.ui.alpha(window.ui.textMain, 0.18)
+
+                        Text {
+                            x: 10; y: 7
+                            text: qsTr("Puissance")
+                            color: window.ui.textMuted
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 10
+                            y: 7
+                            text: qsTr("W")
+                            color: window.ui.textMuted
+                            font.pixelSize: 10
+                        }
+                        Canvas {
+                            id: powerChart
+                            x: 8; y: 25
+                            width: parent.width - 16
+                            height: parent.height - 32
+                            onWidthChanged: requestPaint()
+                            onHeightChanged: requestPaint()
+                            onPaint: {
+                                var ctx = getContext("2d");
+                                ctx.clearRect(0, 0, width, height);
+                                if (typeof rootItem === "undefined" || !rootItem || !trainingCharts.showWorkoutProgram) return;
+                                var values = rootItem.workout_watt_points || [];
+                                if (values.length < 2) return;
+                                var maxValue = 1;
+                                for (var i = 0; i < values.length; ++i)
+                                    maxValue = Math.max(maxValue, values[i]);
+                                var pad = 3, plotW = width - 2 * pad, plotH = height - 2 * pad;
+                                ctx.strokeStyle = window.ui.alpha(window.ui.textMain, 0.18);
+                                ctx.lineWidth = 1;
+                                ctx.beginPath(); ctx.moveTo(pad, height - pad); ctx.lineTo(width - pad, height - pad); ctx.stroke();
+                                ctx.strokeStyle = window.ui.accent;
+                                ctx.lineWidth = 2;
+                                ctx.beginPath();
+                                for (var j = 0; j < values.length; ++j) {
+                                    var px = pad + plotW * j / (values.length - 1);
+                                    var py = height - pad - plotH * Math.max(0, values[j]) / maxValue;
+                                    if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                                }
+                                ctx.stroke();
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: (parent.width - 8) / 2
+                        height: parent.height
+                        radius: 8
+                        color: window.ui.surface
+                        border.width: 1
+                        border.color: window.ui.alpha(window.ui.textMain, 0.18)
+
+                        Text {
+                            x: 10; y: 7
+                            text: qsTr("Résistance")
+                            color: window.ui.textMuted
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+                        Row {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 8
+                            y: 7
+                            spacing: 7
+                            Rectangle { visible: trainingCharts.showWorkoutProgram; width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.ok }
+                            Text { visible: trainingCharts.showWorkoutProgram; text: qsTr("Réelle"); color: window.ui.textMuted; font.pixelSize: 9 }
+                            Rectangle { visible: trainingCharts.showWorkoutProgram; width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.accent }
+                            Text { visible: trainingCharts.showWorkoutProgram; text: qsTr("Cible"); color: window.ui.textMuted; font.pixelSize: 9 }
+                        }
+                        Canvas {
+                            id: resistanceChart
+                            x: 8; y: 25
+                            width: parent.width - 16
+                            height: parent.height - 32
+                            onWidthChanged: requestPaint()
+                            onHeightChanged: requestPaint()
+                            onPaint: {
+                                var ctx = getContext("2d");
+                                ctx.clearRect(0, 0, width, height);
+                                if (typeof rootItem === "undefined" || !rootItem || !trainingCharts.showWorkoutProgram) return;
+                                var actual = rootItem.workout_resistance_points || [];
+                                var target = rootItem.workout_target_resistance_points || [];
+                                var showTarget = trainingCharts.showWorkoutProgram;
+                                var count = Math.min(actual.length, target.length);
+                                if (count < 2) return;
+                                var maxValue = 1, hasTarget = false;
+                                for (var i = 0; i < count; ++i) {
+                                    maxValue = Math.max(maxValue, actual[i]);
+                                    if (showTarget && target[i] > 0) {
+                                        maxValue = Math.max(maxValue, target[i]);
+                                        hasTarget = true;
+                                    }
+                                }
+                                var pad = 3, plotW = width - 2 * pad, plotH = height - 2 * pad;
+                                ctx.strokeStyle = window.ui.alpha(window.ui.textMain, 0.18);
+                                ctx.lineWidth = 1;
+                                ctx.beginPath(); ctx.moveTo(pad, height - pad); ctx.lineTo(width - pad, height - pad); ctx.stroke();
+                                function draw(values, color) {
+                                    ctx.strokeStyle = color;
+                                    ctx.lineWidth = 2;
+                                    ctx.beginPath();
+                                    for (var j = 0; j < count; ++j) {
+                                        var px = pad + plotW * j / (count - 1);
+                                        var py = height - pad - plotH * Math.max(0, values[j]) / maxValue;
+                                        if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                                    }
+                                    ctx.stroke();
+                                }
+                                draw(actual, window.ui.ok);
+                                if (hasTarget) draw(target, window.ui.accent);
+                            }
+                        }
+                    }
+                }
+            }
         }
         // At the top when the tiles get locked or unlocked: stay at the top, with the row or the gap
         function keepAtTop() {
