@@ -440,8 +440,9 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
                 width: parent.width
                 height: gridView.chartRoom
                 visible: height > 0
-                // The C++ property has no NOTIFY signal, so refresh this local binding with the charts.
-                property bool showTargetResistance: false
+                // The C++ property has no NOTIFY signal, so refresh this local mode flag with the charts.
+                // Free ride keeps both chart frames empty; programmed workouts draw the recorded data.
+                property bool showWorkoutProgram: false
 
                 Timer {
                     interval: 1000
@@ -450,7 +451,7 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
                     triggeredOnStart: true
                     onTriggered: {
                         if (typeof rootItem !== "undefined" && rootItem)
-                            trainingCharts.showTargetResistance = rootItem.workout_program_active
+                            trainingCharts.showWorkoutProgram = rootItem.workout_program_active
                         powerChart.requestPaint()
                         resistanceChart.requestPaint()
                     }
@@ -494,7 +495,7 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
                             onPaint: {
                                 var ctx = getContext("2d");
                                 ctx.clearRect(0, 0, width, height);
-                                if (typeof rootItem === "undefined" || !rootItem) return;
+                                if (typeof rootItem === "undefined" || !rootItem || !trainingCharts.showWorkoutProgram) return;
                                 var values = rootItem.workout_watt_points || [];
                                 if (values.length < 2) return;
                                 var maxValue = 1;
@@ -539,8 +540,8 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
                             spacing: 7
                             Rectangle { width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.ok }
                             Text { text: qsTr("Réelle"); color: window.ui.textMuted; font.pixelSize: 9 }
-                            Rectangle { visible: trainingCharts.showTargetResistance; width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.accent }
-                            Text { visible: trainingCharts.showTargetResistance; text: qsTr("Cible"); color: window.ui.textMuted; font.pixelSize: 9 }
+                            Rectangle { visible: trainingCharts.showWorkoutProgram; width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.accent }
+                            Text { visible: trainingCharts.showWorkoutProgram; text: qsTr("Cible"); color: window.ui.textMuted; font.pixelSize: 9 }
                         }
                         Canvas {
                             id: resistanceChart
@@ -552,10 +553,10 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
                             onPaint: {
                                 var ctx = getContext("2d");
                                 ctx.clearRect(0, 0, width, height);
-                                if (typeof rootItem === "undefined" || !rootItem) return;
+                                if (typeof rootItem === "undefined" || !rootItem || !trainingCharts.showWorkoutProgram) return;
                                 var actual = rootItem.workout_resistance_points || [];
                                 var target = rootItem.workout_target_resistance_points || [];
-                                var showTarget = trainingCharts.showTargetResistance;
+                                var showTarget = trainingCharts.showWorkoutProgram;
                                 var count = Math.min(actual.length, target.length);
                                 if (count < 2) return;
                                 var maxValue = 1, hasTarget = false;
