@@ -1909,7 +1909,8 @@ ApplicationWindow {
                 text: "QZ"
             }
             text: homeTitle && !fitsCentred && !fitsFree ? shortTitleMetrics.text : stackView.currentItem.title
-            visible: !homeTitle || fitsCentred || fitsFree || fitsShort
+            // Keep the training screen clear; report and all other pages retain their title.
+            visible: stackView.currentItem.objectName !== "home" && (!homeTitle || fitsCentred || fitsFree || fitsShort)
             // Modern look only: the classic title keeps the font of the bar, as it inherited it. A
             // plain binding to the bar font: not Binding (its restored value was the size at
             // start-up, the scaled one after a text size), not Qt.font({}) (a default font with a
