@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   build-android:
-    if: github.ref == 'refs/heads/qz-custom-apk'
+    if: github.ref == 'refs/heads/qz-custom-apk' || github.ref == 'refs/heads/garmin-dashboard'
     runs-on: ubuntu-22.04
 
     steps:
