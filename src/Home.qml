@@ -538,8 +538,8 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
                             anchors.rightMargin: 8
                             y: 7
                             spacing: 7
-                            Rectangle { width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.ok }
-                            Text { text: qsTr("Réelle"); color: window.ui.textMuted; font.pixelSize: 9 }
+                            Rectangle { visible: trainingCharts.showWorkoutProgram; width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.ok }
+                            Text { visible: trainingCharts.showWorkoutProgram; text: qsTr("Réelle"); color: window.ui.textMuted; font.pixelSize: 9 }
                             Rectangle { visible: trainingCharts.showWorkoutProgram; width: 10; height: 3; anchors.verticalCenter: parent.verticalCenter; color: window.ui.accent }
                             Text { visible: trainingCharts.showWorkoutProgram; text: qsTr("Cible"); color: window.ui.textMuted; font.pixelSize: 9 }
                         }
