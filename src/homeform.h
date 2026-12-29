@@ -930,7 +930,7 @@ public:
         }
         return l;
     }
-    bool workout_program_active() { return trainProgram && !trainProgram->rows.isEmpty(); }
+    bool workout_program_active() { return trainProgram && trainProgram->isStarted() && !trainProgram->rows.isEmpty(); }
     QList<double> workout_target_resistance_points() {
         QList<double> l;
         l.reserve(Session.size() + 1);
