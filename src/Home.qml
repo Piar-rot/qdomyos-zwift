@@ -420,7 +420,7 @@ readonly property real tileGap: 2 * settings.ui_zoom / 100
         // (HomeForm modernTilesTop); with the top bar off a smaller gap when the status line is
         // not shown
         readonly property real barRoom: window.lockTiles ? 0 : headerToolbar.contentHeight
-        readonly property real chartRoom: window.ui.modern && !window.lockTiles ? 150 : 0
+        readonly property real chartRoom: !window.lockTiles ? 150 : 0
         readonly property real rowsRoom: window.lockTiles ? 0
                                          : barRoom + (modernControlsShown ? modernTilesTop
                                                       : rootItem.topBarHeight + (window.ui.modern && !modernInfoShown ? 12 : 30))
