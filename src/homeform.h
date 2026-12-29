@@ -192,6 +192,7 @@ class homeform : public QObject {
     Q_PROPERTY(QList<double> workout_peloton_resistance_points READ workout_peloton_resistance_points)
     Q_PROPERTY(QList<double> workout_resistance_points READ workout_resistance_points)
     Q_PROPERTY(QList<double> workout_target_resistance_points READ workout_target_resistance_points)
+    Q_PROPERTY(bool workout_program_active READ workout_program_active)
     Q_PROPERTY(double wattMaxChart READ wattMaxChart)
     Q_PROPERTY(bool autoResistance READ autoResistance NOTIFY autoResistanceChanged WRITE setAutoResistance)
     Q_PROPERTY(bool stopRequested READ stopRequested NOTIFY stopRequestedChanged WRITE setStopRequestedChanged)
@@ -929,6 +930,7 @@ public:
         }
         return l;
     }
+    bool workout_program_active() { return trainProgram && !trainProgram->rows.isEmpty(); }
     QList<double> workout_target_resistance_points() {
         QList<double> l;
         l.reserve(Session.size() + 1);
